@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Visualizer Algoritma Sorting</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{--bg:#e8edf2;--panel:#f6f8fa;--ink:#14202b;--mut:#566676;--line:#c5cfd9;--blue:#2f6fdb;--yel:#f0b400;--red:#e5484d;--grn:#2aa56a;--btn:#14202b;--btnt:#f6f8fa;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f151b;--panel:#172029;--ink:#e6edf3;--mut:#8a9aaa;--line:#2a3744;--blue:#4d8dff;--yel:#f5c542;--red:#ff6369;--grn:#3ccf8e;--btn:#e6edf3;--btnt:#0f151b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f151b;--panel:#172029;--ink:#e6edf3;--mut:#8a9aaa;--line:#2a3744;--blue:#4d8dff;--yel:#f5c542;--red:#ff6369;--grn:#3ccf8e;--btn:#e6edf3;--btnt:#0f151b;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:clamp(1.6rem,4vw,2.4rem);line-height:1.1;margin:0 0 6px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.25rem;margin:40px 0 4px}
+p.sub{margin:0 0 20px;color:var(--mut);max-width:60ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+#stage{height:320px;display:flex;align-items:flex-end;gap:2px;padding:0 0 4px;border-bottom:2px solid var(--line)}
+.bar{flex:1 1 0;min-width:2px;background:var(--blue);position:relative;border-radius:2px 2px 0 0}
+.bar[data-s="cmp"]{background:var(--yel)}
+.bar[data-s="swap"]{background:var(--red)}
+.bar[data-s="sorted"]{background:var(--grn)}
+.bar span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font:600 10px "JetBrains Mono",monospace;color:var(--mut);padding-bottom:2px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin:10px 0 0;font-size:.85rem;color:var(--mut)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.prog{height:4px;background:var(--line);border-radius:2px;margin:12px 0}
+.prog div{height:100%;width:0;background:var(--grn);border-radius:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--mut)}
+select,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+input[type=range]{width:150px;accent-color:var(--blue)}
+button{font:inherit;font-weight:500;border:1px solid var(--btn);background:var(--btn);color:var(--btnt);border-radius:6px;padding:7px 14px;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button:disabled,select:disabled,input:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.stats{display:flex;gap:18px;margin-top:12px;font:600 .9rem "JetBrains Mono",monospace}
+.stats small{display:block;font:400 .75rem "Bricolage Grotesque",sans-serif;color:var(--mut)}
+pre#state{margin:8px 0 0;font:400 .8rem/1.6 "JetBrains Mono",monospace;white-space:pre-wrap;word-break:break-word}
+.msg{min-height:1.2em;font-size:.85rem;color:var(--red);margin-top:6px}
+.dg{overflow-x:auto;margin-top:12px}
+pre.mermaid{margin:0;min-width:520px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Visualizer Algoritma Sorting</h1>
+<p class="sub">Algoritma dijalankan dulu di memori dan direkam sebagai daftar instruksi. Layar hanya memutar ulang instruksi itu, jadi pause, step, dan ubah kecepatan tidak merusak urutan.</p>
+
+<div class="grid">
+<section class="card">
+  <div id="stage" role="img" aria-label="Batang data yang sedang diurutkan"></div>
+  <div class="legend"><span><i style="background:var(--blue)"></i>Default</span><span><i style="background:var(--yel)"></i>Dibandingkan</span><span><i style="background:var(--red)"></i>Ditukar atau ditulis</span><span><i style="background:var(--grn)"></i>Posisi final</span></div>
+  <div class="prog"><div id="prog"></div></div>
+  <div class="row">
+    <button id="bPlay">Play</button><button id="bPause" class="ghost">Pause</button><button id="bStep" class="ghost">Step</button><button id="bReset" class="ghost">Reset</button>
+    <label>Kecepatan (jeda <b id="vSpeed">200</b> ms)<input type="range" id="speed" min="10" max="1000" step="10" value="200"></label>
+  </div>
+  <div class="row">
+    <label>Algoritma<select id="algo"><option value="bubble">Bubble Sort</option><option value="selection">Selection Sort</option><option value="insertion">Insertion Sort</option><option value="quick">Quick Sort</option><option value="merge">Merge Sort</option></select></label>
+    <label>Jumlah elemen (<b id="vSize">20</b>)<input type="range" id="size" min="5" max="60" value="20"></label>
+    <button id="bGen" class="ghost">Acak ulang</button>
+  </div>
+  <div class="row">
+    <label style="flex:1;min-width:200px">Data manual (pisahkan dengan koma)<input type="text" id="manual" placeholder="45, 12, 89, 30"></label>
+    <button id="bManual" class="ghost">Pakai data ini</button>
+  </div>
+  <div class="msg" id="msg" role="status"></div>
+  <div class="stats"><div><span id="cCmp">0</span><small>Perbandingan</small></div><div><span id="cSwp">0</span><small>Swap atau tulis</small></div><div><span id="cStep">0/0</span><small>Langkah</small></div></div>
+</section>
+
+<aside class="card">
+  <strong>State saat ini</strong>
+  <pre id="state"></pre>
+</aside>
+</div>
+
+<h2>Diagram flow</h2>
+<p class="sub">Alur utama aplikasi, dari buka aplikasi sampai finalisasi.</p>
+<div class="card dg"><pre class="mermaid">
+flowchart TD
+A(["Mulai / buka aplikasi"]) --> B["Inisialisasi: generate array acak, render batang"]
+B --> C["Konfigurasi: algoritma, ukuran, kecepatan, data manual"]
+C --> D{"Klik Play?"}
+D -->|"belum"| C
+D -->|"ya"| E["Fase 1: jalankan algoritma di memori tanpa delay"]
+E --> F["Simpan setiap aksi ke animations"]
+F --> G["Fase 2: kunci konfigurasi, mulai playback loop"]
+G --> H["Baca animations[currentStep], update UI dan counter, currentStep + 1"]
+H --> I{"currentStep sama dengan animations.length?"}
+I -->|"ya"| N["Finalisasi: semua batang hijau, buka kunci"]
+N --> O(["Selesai"])
+I -->|"belum"| J["Tunggu speed ms"]
+J --> K{"isPlaying?"}
+K -->|"ya"| H
+K -->|"tidak"| L["Pause: clearTimeout, currentStep tersimpan"]
+L -->|"Play"| H
+L -->|"Step"| M["Jalankan 1 langkah lalu berhenti"]
+M --> L
+R["Reset (kapan saja)"] --> S["clearTimeout, isPlaying false, currentStep 0, render array awal"]
+S --> C
+</pre></div>
+
+<h2>Data dan state flow</h2>
+<p class="sub">Logika algoritma dan tampilan dipisah. Satu-satunya penghubung adalah antrean instruksi.</p>
+<div class="card dg"><pre class="mermaid">
+flowchart LR
+subgraph LOGIKA["Logika algoritma (murni, tanpa DOM)"]
+L1["Salinan array"] --> L2["Algoritma sorting"]
+L2 --> L3["Dorong instruksi: compare, swap, revert, sorted, overwrite"]
+end
+L3 --> Q[("animations")]
+Q --> T["Timer membaca animations[currentStep]"]
+subgraph UI["Tampilan (hanya membaca instruksi)"]
+T --> U1{"type?"}
+U1 -->|"compare"| U2["Batang jadi kuning"]
+U1 -->|"swap / overwrite"| U3["Batang jadi merah, tinggi diperbarui"]
+U1 -->|"revert"| U4["Batang kembali biru"]
+U1 -->|"sorted"| U5["Batang jadi hijau"]
+end
+U2 --> V["currentStep + 1"]
+U3 --> V
+U4 --> V
+U5 --> V
+V --> W{"currentStep sama dengan panjang?"}
+W -->|"belum"| T
+W -->|"ya"| X["Timer berhenti otomatis"]
+</pre></div>
+
+<h2>Kasus khusus</h2>
+<p class="sub">Ubah kecepatan saat berjalan, dan reset saat sedang play.</p>
+<div class="card dg"><pre class="mermaid">
+flowchart TD
+subgraph SP["Ubah kecepatan di tengah animasi"]
+S1["Geser slider"] --> S2["speed diperbarui"]
+S2 --> S3["Langkah berikutnya dijadwalkan: setTimeout(tick, speed)"]
+S3 --> S4["Berlaku langsung, tanpa reset"]
+end
+subgraph RS["Reset saat sedang Play"]
+R1["Klik Reset"] --> R2["clearTimeout(timerId)"]
+R2 --> R3["isPlaying = false"]
+R3 --> R4["currentStep = 0, animations dikosongkan"]
+R4 --> R5["Render ulang array awal, buka kunci konfigurasi"]
+end
+</pre></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const S={array:[],original:[],animations:[],currentStep:0,isPlaying:false,speed:200,timerId:null,cmp:0,swp:0,last:null};
+let maxVal=100,bars=[];
+
+/* ===== Logika algoritma: murni, hanya menghasilkan instruksi ===== */
+function rec(a){const q=[];return{q,
+ cmp:(i,j)=>q.push({type:'compare',indices:[i,j]}),
+ rv:(...x)=>q.push({type:'revert',indices:x}),
+ sw:(i,j)=>{[a[i],a[j]]=[a[j],a[i]];q.push({type:'swap',indices:[i,j],heights:[a[i],a[j]]});},
+ ow:(i,v)=>{a[i]=v;q.push({type:'overwrite',index:i,height:v});},
+ srt:i=>q.push({type:'sorted',index:i})};}
+const ALGO={
+bubble(a){const r=rec(a),n=a.length;
+ for(let i=0;i<n-1;i++){for(let j=0;j<n-i-1;j++){r.cmp(j,j+1);if(a[j]>a[j+1])r.sw(j,j+1);r.rv(j,j+1);}r.srt(n-i-1);}
+ r.srt(0);return r.q;},
+selection(a){const r=rec(a),n=a.length;
+ for(let i=0;i<n-1;i++){let m=i;for(let j=i+1;j<n;j++){const o=m;r.cmp(j,o);if(a[j]<a[o])m=j;r.rv(j,o);}
+  if(m!==i)r.sw(i,m);r.rv(i,m);r.srt(i);}
+ r.srt(n-1);return r.q;},
+insertion(a){const r=rec(a),n=a.length;
+ for(let i=1;i<n;i++){let j=i;while(j>0){r.cmp(j-1,j);if(a[j-1]>a[j]){r.sw(j-1,j);r.rv(j-1,j);j--;}else{r.rv(j-1,j);break;}}}
+ for(let k=0;k<n;k++)r.srt(k);return r.q;},
+quick(a){const r=rec(a);
+ (function qs(l,h){if(l>h)return;if(l===h){r.srt(l);return;}
+  const p=a[h];let i=l;
+  for(let j=l;j<h;j++){r.cmp(j,h);if(a[j]<p){if(i!==j)r.sw(i,j);i++;}r.rv(j,h,i-1>=l?i-1:j);}
+  if(i!==h)r.sw(i,h);r.rv(i,h);r.srt(i);qs(l,i-1);qs(i+1,h);})(0,a.length-1);
+ return r.q;},
+merge(a){const r=rec(a),n=a.length;
+ (function ms(l,h){if(l>=h)return;const m=(l+h)>>1;ms(l,m);ms(m+1,h);
+  const L=a.slice(l,m+1),R=a.slice(m+1,h+1),fin=l===0&&h===n-1;let i=0,j=0,k=l;
+  const put=v=>{r.ow(k,v);if(fin)r.srt(k);else r.rv(k);k++;};
+  while(i<L.length&&j<R.length){const x=l+i,y=m+1+j;r.cmp(x,y);r.rv(x,y);if(L[i]<=R[j])put(L[i++]);else put(R[j++]);}
+  while(i<L.length)put(L[i++]);while(j<R.length)put(R[j++]);})(0,n-1);
+ return r.q;}
+};
+
+/* ===== Tampilan: hanya membaca instruksi ===== */
+function buildBars(){
+ const st=$('stage');st.innerHTML='';bars=S.array.map(()=>{const b=document.createElement('div');b.className='bar';b.dataset.s='';st.appendChild(b);return b;});
+ S.array.forEach((_,i)=>paintH(i));
+}
+function paintH(i){const b=bars[i];b.style.height=(S.array[i]/maxVal*92)+'%';
+ if(S.array.length<=24)b.innerHTML='<span>'+S.array[i]+'</span>';}
+function paintC(i,s){const b=bars[i];if(!b)return;if(b.dataset.s==='sorted'&&s!=='sorted')return;b.dataset.s=s;}
+function applyStep(a){S.last=a;
+ switch(a.type){
+  case'compare':a.indices.forEach(i=>paintC(i,'cmp'));S.cmp++;break;
+  case'swap':a.indices.forEach((idx,k)=>{S.array[idx]=a.heights[k];paintH(idx);paintC(idx,'swap');});S.swp++;break;
+  case'overwrite':S.array[a.index]=a.height;paintH(a.index);paintC(a.index,'swap');S.swp++;break;
+  case'revert':a.indices.forEach(i=>paintC(i,''));break;
+  case'sorted':paintC(a.index,'sorted');break;}
+}
+const finished=()=>S.animations.length>0&&S.currentStep>=S.animations.length;
+const locked=()=>S.animations.length>0&&!finished();
+
+function refresh(){
+ const lk=locked();
+ ['algo','size','bGen','manual','bManual'].forEach(id=>$(id).disabled=lk);
+ $('bPlay').disabled=S.isPlaying||finished();
+ $('bPause').disabled=!S.isPlaying;
+ $('bStep').disabled=finished();
+ $('cCmp').textContent=S.cmp;$('cSwp').textContent=S.swp;
+ $('cStep').textContent=S.currentStep+'/'+S.animations.length;
+ $('prog').style.width=(S.animations.length?S.currentStep/S.animations.length*100:0)+'%';
+ const arr=JSON.stringify(S.array);
+ $('state').textContent=
+  'array\n'+(arr.length>120?arr.slice(0,117)+'...]':arr)+
+  '\n\nanimations   '+S.animations.length+' instruksi'+
+  '\ncurrentStep  '+S.currentStep+
+  '\nisPlaying    '+S.isPlaying+
+  '\nspeed        '+S.speed+' ms'+
+  '\n\ninstruksi terakhir\n'+(S.last?JSON.stringify(S.last):'-');
+}
+
+/* ===== Kontrol ===== */
+function ensureAnimations(){if(!S.animations.length)S.animations=ALGO[$('algo').value](S.array.slice());}
+function tick(){
+ if(!S.isPlaying)return;
+ applyStep(S.animations[S.currentStep]);S.currentStep++;
+ if(finished()){finish();return;}
+ refresh();
+ S.timerId=setTimeout(tick,S.speed); // speed dibaca setiap kali menjadwalkan langkah berikutnya
+}
+function finish(){S.isPlaying=false;clearTimeout(S.timerId);bars.forEach((_,i)=>paintC(i,'sorted'));refresh();}
+function play(){if(finished()||S.isPlaying)return;ensureAnimations();S.isPlaying=true;refresh();tick();}
+function pause(){clearTimeout(S.timerId);S.timerId=null;S.isPlaying=false;refresh();}
+function step(){pause();if(finished())return;ensureAnimations();applyStep(S.animations[S.currentStep]);S.currentStep++;if(finished())finish();else refresh();}
+function reset(){clearTimeout(S.timerId);S.timerId=null;S.isPlaying=false;S.currentStep=0;S.animations=[];
+ S.array=S.original.slice();S.cmp=0;S.swp=0;S.last=null;buildBars();refresh();}
+function setData(arr){S.original=arr.slice();maxVal=Math.max(...arr);reset();}
+function randomData(){const n=+$('size').value;setData(Array.from({length:n},()=>10+Math.floor(Math.random()*90)));}
+
+$('bPlay').onclick=play;$('bPause').onclick=pause;$('bStep').onclick=step;$('bReset').onclick=reset;
+$('bGen').onclick=()=>{$('msg').textContent='';randomData();};
+$('size').oninput=e=>{$('vSize').textContent=e.target.value;if(!locked())randomData();};
+$('speed').oninput=e=>{S.speed=+e.target.value;$('vSpeed').textContent=S.speed;refresh();};
+$('algo').onchange=reset;
+$('bManual').onclick=()=>{
+ const v=$('manual').value.split(/[,\s]+/).filter(Boolean).map(Number);
+ if(v.length<2||v.length>60||v.some(x=>!isFinite(x)||x<=0)){$('msg').textContent='Masukkan 2 sampai 60 angka positif, dipisah koma.';return;}
+ $('msg').textContent='';$('size').value=Math.min(60,Math.max(5,v.length));$('vSize').textContent=v.length;setData(v);};
+randomData();
+</script>
+
+<!--claude-mermaid-runtime-begin:3847-->
+<style>.mermaid-diagram{margin-block:4px}.mermaid-diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}</style>
+<script src="/_runtime/mermaid-11.16.1.min.js"></script>
+<script>(function(){
+var CFG={"palettes":{"light":{"surface":"#f4efe4","text":"#42392e","line":"#8a7f6d","border":"#7a6c52","bg":"#fffdf8"},"dark":{"surface":"#262b34","text":"#f2f3f5","line":"#a8adb8","border":"#9aa4b8","bg":"#1f232b"}}};
+if(typeof mermaid==='undefined')return;
+var pres=Array.prototype.slice.call(document.querySelectorAll('pre.mermaid')).filter(function(p){if(p.hasAttribute('data-claude-mermaid-claimed'))return false;p.setAttribute('data-claude-mermaid-claimed','1');return true;});
+if(!pres.length)return;
+var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+var root=document.documentElement;
+function source(el){
+var out='';
+for(var n=el.firstChild;n;n=n.nextSibling){
+if(n.nodeType===3)out+=n.data;
+else if(n.nodeName==='BR')out+='<br>';
+else if(n.nodeType===1)out+=(out.slice(-1)==='<'&&n.textContent[0]==='>'?'<'+n.localName+'>':'')+source(n);
+}
+return out;
+}
+var items=pres.map(function(pre){
+var mount=document.createElement('div');mount.className='mermaid-diagram';
+return {pre:pre,mount:mount,src:source(pre),text:pre.textContent};
+});
+var seq=0;
+var renderGen=0;
+var lastKey='';
+function pageBg(fallback){
+var els=[document.body,document.documentElement];
+for(var i=0;i<els.length;i++){
+var c=els[i]&&getComputedStyle(els[i]).backgroundColor;
+if(c&&c!=='transparent'&&c!=='rgba(0, 0, 0, 0)')return c;
+}
+return fallback;
+}
+function render(){
+var theme=root.getAttribute('data-theme');
+var dark=theme==='dark'||(!!(mq&&mq.matches)&&theme!=='light');
+var pal=dark?CFG.palettes.dark:CFG.palettes.light;
+var bg=pageBg(pal.bg);
+var key=(dark?'d':'l')+'|'+bg;
+if(key===lastKey)return;
+lastKey=key;
+var gen=++renderGen;
+var font=getComputedStyle(document.body).fontFamily||'sans-serif';
+var nat={useMaxWidth:false};
+mermaid.initialize({
+startOnLoad:false,securityLevel:'strict',theme:'base',
+flowchart:nat,sequence:nat,er:nat,state:nat,class:nat,pie:nat,
+gantt:nat,journey:nat,timeline:nat,gitGraph:nat,mindmap:nat,xyChart:nat,
+quadrantChart:nat,sankey:nat,c4:nat,requirement:nat,block:nat,
+packet:nat,kanban:nat,architecture:nat,radar:nat,
+themeVariables:{background:bg,mainBkg:pal.surface,primaryColor:pal.surface,
+primaryTextColor:pal.text,lineColor:pal.line,primaryBorderColor:pal.border,
+nodeBorder:pal.border,clusterBorder:pal.border,edgeLabelBackground:bg,
+clusterBkg:'rgba(127,127,127,0.07)',titleColor:pal.text,
+darkMode:dark,rowOdd:bg,rowEven:'rgba(127,127,127,0.07)',
+attributeBackgroundColorOdd:bg,attributeBackgroundColorEven:'rgba(127,127,127,0.07)',
+fontSize:'16px',fontFamily:font},
+themeCSS:'.node rect, .node circle, .node polygon, .node path, .cluster rect { stroke-width: 2px; }'
+});
+items.forEach(function(it){
+var id='claude-mermaid-'+seq++;
+mermaid.render(id,it.src).catch(function(e){
+if(it.src===it.text)throw e;
+return mermaid.render(id,it.text);
+}).then(function(r){
+if(gen!==renderGen)return;
+var prev=it.pre.previousElementSibling;
+if(prev&&prev.className==='mermaid-diagram'&&prev!==it.mount)return;
+it.mount.innerHTML=r.svg;
+if(!it.mount.parentNode)it.pre.parentNode.insertBefore(it.mount,it.pre);
+it.pre.style.display='none';
+},function(){
+var scratch=document.getElementById(id);
+if(scratch)scratch.parentNode.removeChild(scratch);
+scratch=document.getElementById('d'+id);
+if(scratch)scratch.parentNode.removeChild(scratch);
+if(gen!==renderGen)return;
+if(it.mount.parentNode)it.mount.parentNode.removeChild(it.mount);
+it.pre.style.display='';
+});
+});
+}
+render();
+if(mq&&mq.addEventListener)mq.addEventListener('change',render);
+if(typeof MutationObserver!=='undefined')new MutationObserver(render).observe(root,{attributes:true,attributeFilter:['data-theme']});
+})();</script>
+<!--claude-mermaid-runtime-end-->
+</body>
+</html>
